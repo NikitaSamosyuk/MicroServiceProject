@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>TV Shop — Dashboard</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0; padding: 20px; background: #f5f7fa;
+    color: #222;
+  }
+  h1 { margin: 0 0 20px; font-size: 24px; }
+  h2 { margin: 0 0 12px; font-size: 18px; color: #444; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: #fff; border-radius: 10px; padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    margin-bottom: 20px;
+  }
+  .row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+  input, select, button {
+    font: inherit; padding: 8px 12px; border-radius: 6px;
+    border: 1px solid #ccc; background: #fff;
+  }
+  button {
+    background: #2563eb; color: #fff; border-color: #2563eb;
+    cursor: pointer; font-weight: 500;
+  }
+  button:hover { background: #1d4ed8; }
+  button.secondary { background: #fff; color: #2563eb; }
+  button.danger { background: #dc2626; border-color: #dc2626; }
+  button.danger:hover { background: #b91c1c; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  label { font-size: 13px; color: #666; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eee; }
+  th { background: #f8fafc; font-weight: 600; font-size: 12px; text-transform: uppercase; color: #666; }
+  .status { padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+  .status.confirmed { background: #d1fae5; color: #065f46; }
+  .status.pending { background: #fef3c7; color: #92400e; }
+  .status.cancelled { background: #fee2e2; color: #991b1b; }
+  .api-key-row { margin-bottom: 20px; }
+  .api-key-row input { width: 300px; }
+  .log {
+    background: #1e1e1e; color: #ddd; padding: 12px;
+    border-radius: 6px; font-family: monospace; font-size: 12px;
+    max-height: 200px; overflow-y: auto; white-space: pre-wrap;
+  }
+  .log .ok { color: #4ade80; }
+  .log .err { color: #f87171; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<h1>📺 TV Shop — Dashboard</h1>
+
+<div class="card api-key-row">
+  <label>API Key (используется для всех операций):</label>
+  <input id="apiKey" value="dev-secret-key-change-me" />
+</div>
+
+<div class="grid">
+
+  <!-- ============ TV-SERVICE ============ -->
+  <div>
+    <div class="card">
+      <h2>📺 TV-Service (:8000) — товары</h2>
+      <div class="row">
+        <button onclick="loadTVs()">🔄 Обновить</button>
+      </div>
+      <table id="tvTable">
+        <thead>
+          <tr>
+            <th>ID</th><th>Бренд</th><th>Модель</th>
+            <th>Диаг.</th><th>Цена</th><th>Склад</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>➕ Добавить телевизор</h2>
+      <div class="row">
+        <input id="brand" placeholder="Бренд" value="Samsung" />
+        <input id="model" placeholder="Модель" value="QN90B" />
+      </div>
+      <div class="row">
+        <input id="diagonal" type="number" placeholder="Диагональ" value="65" style="width:110px" />
+        <input id="price" type="number" placeholder="Цена" value="189990" style="width:130px" />
+        <input id="stock" type="number" placeholder="Кол-во" value="10" style="width:90px" />
+        <select id="resolution">
+          <option value="HD">HD</option>
+          <option value="FullHD">FullHD</option>
+          <option value="2K">2K</option>
+          <option value="4K" selected>4K</option>
+          <option value="8K">8K</option>
+        </select>
+      </div>
+      <div class="row">
+        <button onclick="createTV()">Создать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ORDER-SERVICE ============ -->
+  <div>
+    <div class="card">
+      <h2>🧾 Order-Service (:8001) — заказы</h2>
+      <div class="row">
+        <button onclick="loadOrders()">🔄 Обновить</button>
+      </div>
+      <table id="orderTable">
+        <thead>
+          <tr>
+            <th>ID</th><th>TV ID</th><th>Кол-во</th>
+            <th>Сумма</th><th>Статус</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>🛒 Создать заказ</h2>
+      <p style="font-size:13px;color:#666;margin:0 0 10px">
+        order-service сам сходит в tv-service, проверит остаток и спишет его.
+      </p>
+      <div class="row">
+        <input id="orderTvId" type="number" placeholder="TV ID" value="1" style="width:100px" />
+        <input id="orderQty" type="number" placeholder="Кол-во" value="1" style="width:100px" />
+        <button onclick="createOrder()">Оформить</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="card">
+  <h2>📋 Лог запросов</h2>
+  <div id="log" class="log">Готов к работе…</div>
+</div>
+
+<script>
+  const TV_BASE = "http://localhost:8000";
+  const ORDER_BASE = "http://localhost:8001";
+
+  const apiKey = () => document.getElementById("apiKey").value;
+  const logEl = document.getElementById("log");
+
+  function log(msg, type = "info") {
+    const line = document.createElement("div");
+    line.className = type === "ok" ? "ok" : type === "err" ? "err" : "";
+    const t = new Date().toLocaleTimeString();
+    line.textContent = `[${t}] ${msg}`;
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  async function api(url, options = {}) {
+    const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+    if (options.auth !== false) headers["X-API-Key"] = apiKey();
+
+    const resp = await fetch(url, { ...options, headers });
+    const text = await resp.text();
+    let data;
+    try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+
+    if (!resp.ok) {
+      const msg = data && data.error ? data.error : `HTTP ${resp.status}`;
+      log(`❌ ${options.method || "GET"} ${url} → ${resp.status}: ${msg}`, "err");
+      throw new Error(msg);
+    }
+    log(`✅ ${options.method || "GET"} ${url} → ${resp.status}`, "ok");
+    return data;
+  }
+
+  // ============ TV ============
+
+  async function loadTVs() {
+    const tvs = await api(`${TV_BASE}/api/tv`, { auth: false });
+    const tbody = document.querySelector("#tvTable tbody");
+    tbody.innerHTML = "";
+    if (!tvs.length) {
+      tbody.innerHTML = `<tr><td colspan="7" style="color:#999;text-align:center">Пусто. Добавьте ТВ →</td></tr>`;
+      return;
+    }
+    for (const tv of tvs) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${tv.id}</td>
+        <td>${tv.brand}</td>
+        <td>${tv.model}</td>
+        <td>${tv.diagonal}″</td>
+        <td>${tv.price.toLocaleString()} ₽</td>
+        <td>${tv.stock}</td>
+        <td><button class="danger" onclick="deleteTV(${tv.id})">✕</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+  }
+
+  async function createTV() {
+    const body = {
+      brand: document.getElementById("brand").value,
+      model: document.getElementById("model").value,
+      diagonal: parseFloat(document.getElementById("diagonal").value),
+      price: parseFloat(document.getElementById("price").value),
+      stock: parseInt(document.getElementById("stock").value),
+      resolution: document.getElementById("resolution").value,
+    };
+    try {
+      await api(`${TV_BASE}/api/tv`, { method: "POST", body: JSON.stringify(body) });
+      await loadTVs();
+    } catch {}
+  }
+
+  async function deleteTV(id) {
+    if (!confirm(`Удалить ТВ #${id}?`)) return;
+    try {
+      await api(`${TV_BASE}/api/tv/${id}`, { method: "DELETE" });
+      await loadTVs();
+    } catch {}
+  }
+
+  // ============ ORDERS ============
+
+  async function loadOrders() {
+    const orders = await api(`${ORDER_BASE}/api/orders`, { auth: false });
+    const tbody = document.querySelector("#orderTable tbody");
+    tbody.innerHTML = "";
+    if (!orders.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="color:#999;text-align:center">Заказов пока нет</td></tr>`;
+      return;
+    }
+    for (const o of orders) {
+      const tr = document.createElement("tr");
+      const cancelBtn = o.status === "cancelled"
+        ? ""
+        : `<button class="danger" onclick="cancelOrder(${o.id})">✕</button>`;
+      tr.innerHTML = `
+        <td>${o.id}</td>
+        <td>${o.tv_id}</td>
+        <td>${o.quantity}</td>
+        <td>${o.total.toLocaleString()} ₽</td>
+        <td><span class="status ${o.status}">${o.status}</span></td>
+        <td>${cancelBtn}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  }
+
+  async function createOrder() {
+    const body = {
+      tv_id: parseInt(document.getElementById("orderTvId").value),
+      quantity: parseInt(document.getElementById("orderQty").value),
+    };
+    try {
+      await api(`${ORDER_BASE}/api/orders`, { method: "POST", body: JSON.stringify(body) });
+      await loadOrders();
+      await loadTVs(); // остаток изменился в tv-service!
+    } catch {}
+  }
+
+  async function cancelOrder(id) {
+    if (!confirm(`Отменить заказ #${id}? Остаток вернётся в tv-service.`)) return;
+    try {
+      await api(`${ORDER_BASE}/api/orders/${id}/cancel`, { method: "POST" });
+      await loadOrders();
+      await loadTVs();
+    } catch {}
+  }
+
+  // стартовая загрузка
+  loadTVs().catch(() => {});
+  loadOrders().catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+services:
+  tv-service:
+    build: ./tv-service
+    container_name: tv-service
+    ports:
+      - "8000:8000"
+    environment:
+      ADDR: ":8000"
+      DB_PATH: "/data/tv.db"
+      API_KEY: "dev-secret-key-change-me"
+      RATE_LIMIT: "120"
+    volumes:
+      - tv_data:/data
+    networks:
+      - tvshop
+
+  order-service:
+    build: ./order-service
+    container_name: order-service
+    ports:
+      - "8001:8001"
+    environment:
+      ADDR: ":8001"
+      DB_PATH: "/data/order.db"
+      API_KEY: "dev-secret-key-change-me"
+      RATE_LIMIT: "120"
+      TV_SERVICE_URL: "http://tv-service:8000" 
+      TV_SERVICE_KEY: "dev-secret-key-change-me"
+    depends_on:
+      - tv-service
+    volumes:
+      - order_data:/data
+    networks:
+      - tvshop
+
+networks:
+  tvshop:
+    driver: bridge
+
+volumes:
+  tv_data:
+  order_data:
